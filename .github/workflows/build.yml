@@ -1,0 +1,126 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Builds Unified Messenger for Windows, Linux and Android.
+# Every push builds all three and keeps the files on the run's page.
+# A tag like v0.5.0 also puts them on a GitHub release.
+name: Build
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: app/package-lock.json }
+      - uses: actions/setup-go@v5
+        with: { go-version-file: bridge/go.mod, cache-dependency-path: bridge/go.sum }
+      - name: Helper (WhatsApp, Google Messages)
+        working-directory: bridge
+        shell: bash
+        run: CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o ../app/bridge-bin/um-bridge.exe .
+      - name: App
+        working-directory: app
+        run: |
+          npm ci
+          npm run build:ui
+          npx electron-builder --win nsis portable --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: |
+            app/release/*.exe
+            app/release/latest.yml
+          if-no-files-found: error
+
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: app/package-lock.json }
+      - uses: actions/setup-go@v5
+        with: { go-version-file: bridge/go.mod, cache-dependency-path: bridge/go.sum }
+      - name: Helper (WhatsApp, Google Messages)
+        working-directory: bridge
+        run: CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o ../app/bridge-bin/um-bridge .
+      - name: Tests
+        working-directory: app
+        run: |
+          npm ci
+          node test/emoji.mjs
+          node test/whatsapp-fake.mjs
+          node test/gmessages-fake.mjs
+          (cd ../bridge && go test ./...)
+      - name: App
+        working-directory: app
+        run: |
+          npm run build:ui
+          npx electron-builder --linux AppImage deb --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: |
+            app/release/*.AppImage
+            app/release/*.deb
+            app/release/latest-linux.yml
+          if-no-files-found: error
+
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: app/package-lock.json }
+      - uses: actions/setup-go@v5
+        with: { go-version-file: bridge/go.mod, cache-dependency-path: bridge/go.sum }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.11.1" }
+      - name: Core, helper and Node for Android
+        run: |
+          (cd app && npm ci)
+          bash scripts/prepare-android.sh
+      - name: Signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/um.jks"
+            echo "UM_KEYSTORE=$RUNNER_TEMP/um.jks" >> "$GITHUB_ENV"
+          else
+            echo "::warning::No ANDROID_KEYSTORE secret: this APK is signed with a throwaway key and won't install over an earlier one."
+          fi
+      - name: APK
+        env:
+          UM_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        working-directory: android
+        run: |
+          gradle assembleRelease --no-daemon
+          V=$(node -p "require('../app/package.json').version")
+          mkdir -p out && cp app/build/outputs/apk/release/*.apk "out/UnifiedMessenger-$V-android-arm64.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: android/out/*.apk
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows, linux, android]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: dist, merge-multiple: true }
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          generate_release_notes: true

@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+cmake_minimum_required(VERSION 3.22)
+project(umnode)
+set(LIBNODE ${CMAKE_SOURCE_DIR}/../../../libnode)
+include_directories(${LIBNODE}/include/node)
+add_library(node SHARED IMPORTED)
+set_target_properties(node PROPERTIES IMPORTED_LOCATION ${LIBNODE}/bin/${ANDROID_ABI}/libnode.so)
+add_library(umnode SHARED native-lib.cpp)
+find_library(log-lib log)
+target_link_libraries(umnode node ${log-lib})

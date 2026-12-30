@@ -1,0 +1,9 @@
+.gradle/
+build/
+local.properties
+app/libnode/
+app/.cxx/
+app/src/main/assets/
+app/src/main/jniLibs/
+*.keystore
+*.jks

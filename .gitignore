@@ -1,0 +1,5 @@
+node_modules/
+app/release/
+app/ui/dist/
+app/bridge-bin/
+*.log
