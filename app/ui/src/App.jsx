@@ -158,6 +158,14 @@ export default function App() {
   const openChatRef = useRef(openChat);
   openChatRef.current = openChat;
 
+  // A downloaded update, or a newer version for copies that can't update themselves.
+  const [update, setUpdate] = useState(null);
+  useEffect(() => {
+    if (!window.umDesktop?.onUpdate) return;
+    window.umDesktop.updates("state").then(setUpdate).catch(() => {});
+    return window.umDesktop.onUpdate(setUpdate);
+  }, []);
+
   // Android's Back button: close a dialog, then the info panel, then the chat.
   const backState = useRef({});
   backState.current = { openKey, showInfo };
@@ -216,7 +224,7 @@ export default function App() {
   return (
     <HubCtx.Provider value={hub}>
     <div className={"app" + (chat ? " has-chat" : "") + (showInfo && chat ? " has-info" : "") + (sideHidden && chat ? " side-hidden" : "")} style={{ "--side-w": sideW + "px" }}>
-      <Sidebar hub={hub} openKey={openKey} onOpen={openChat} setModal={setModal} onHide={chat ? toggleSide : null} onResize={startResize} onResetWidth={() => setSideW(360)} />
+      <Sidebar hub={hub} openKey={openKey} onOpen={openChat} setModal={setModal} onHide={chat ? toggleSide : null} onResize={startResize} onResetWidth={() => setSideW(360)} update={update} />
       {chat ? (
         <ChatView key={chat.key} hub={hub} chat={chat} sideHidden={sideHidden} onShowSide={toggleSide} jumpId={jumpId} onJumped={() => setJumpId(null)} onBack={() => openChat(null)} onInfo={() => setShowInfo((v) => !v)} flash={flash} unreadTs={unreadMark?.key === chat.key ? unreadMark.ts : null} onForward={setForwarding} />
       ) : (
@@ -284,7 +292,7 @@ function Welcome({ hub, account }) {
 
 // ---------------------------------------------------------------- sidebar
 
-function Sidebar({ hub, openKey, onOpen, setModal, onHide, onResize, onResetWidth }) {
+function Sidebar({ hub, openKey, onOpen, setModal, onHide, onResize, onResetWidth, update }) {
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState("all");
   // The side bar's pick: all, or one network/account. With "Keep networks separate"
@@ -378,6 +386,8 @@ function Sidebar({ hub, openKey, onOpen, setModal, onHide, onResize, onResetWidt
         </div>
         {onHide && <button className="icon-btn hide-side" onClick={onHide} title="Hide chat list (Ctrl+B)"><Icon name="panel" /></button>}
       </header>
+      {update?.state === "ready" && <div className="update-bar">Version {update.version} is ready.<button className="btn primary small" onClick={() => window.umDesktop.updates("install")}>Restart to update</button></div>}
+      {update?.state === "manual" && <div className="update-bar">Version {update.version} is out.<a className="btn small" href={update.url} target="_blank" rel="noreferrer">Download</a></div>}
       <div className="search"><Icon name="search" /><input placeholder={splitOn && net !== "all" ? `Search ${netShort(net)}` : "Search chats"} value={q} onChange={(e) => setQ(e.target.value)} /></div>
       <div className="chips">
         {[["all", "All"], ["unread", "Unread"], ["groups", "Groups"]].map(([id, label]) => (

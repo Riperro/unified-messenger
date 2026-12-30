@@ -118,6 +118,34 @@ export async function drawBadges(n) {
   return [o.toDataURL("image/png"), t.toDataURL("image/png")];
 }
 
+/** Settings → Desktop: updates from the app's GitHub releases. */
+function UpdatesRow({ s, set }) {
+  const [st, setSt] = useState(null);
+  useEffect(() => {
+    window.umDesktop.updates("state").then(setSt).catch(() => {});
+    return window.umDesktop.onUpdate(setSt);
+  }, []);
+  const text = {
+    checking: "Checking for updates…",
+    none: "You have the newest version.",
+    downloading: `Downloading version ${st?.version}${st?.percent ? ` (${st.percent}%)` : ""}…`,
+    ready: `Version ${st?.version} is ready. It installs when you restart the app.`,
+    manual: `Version ${st?.version} is out. This copy can't update itself, so download it from the release page.`,
+    error: st?.message,
+  }[st?.state];
+  return (
+    <>
+      <label className="toggle"><input type="checkbox" checked={s.autoUpdate !== false} onChange={(e) => set({ autoUpdate: e.target.checked })} /> Check for updates automatically</label>
+      <div className="row gap wrap">
+        <span className="muted small">Version {__APP_VERSION__}{text ? ". " + text : ""}</span>
+        {st?.state === "ready" && <button className="btn primary" onClick={() => window.umDesktop.updates("install")}>Restart and update</button>}
+        {st?.state === "manual" && <a className="btn" href={st.url} target="_blank" rel="noreferrer">Open the release page</a>}
+        {!["checking", "downloading", "ready"].includes(st?.state) && <button className="btn" onClick={() => window.umDesktop.updates("check").then(setSt)}>Check now</button>}
+      </div>
+    </>
+  );
+}
+
 /** Settings → Help: recent errors, the log folder, and a copy for a bug report. */
 export function HelpLogs({ flash }) {
   const [r, setR] = useState(null);
@@ -400,6 +428,7 @@ export function Settings({ hub, onClose, flash }) {
         <label className="toggle"><input type="checkbox" checked={s.runInBackground !== false} onChange={(e) => set({ runInBackground: e.target.checked })} /> Keep running in the tray when I close the window (so notifications keep coming)</label>
         <label className="toggle"><input type="checkbox" checked={!!s.startWithWindows} onChange={(e) => set({ startWithWindows: e.target.checked })} /> Start when I sign in to {window.umDesktop.platform === "linux" ? "my computer" : "Windows"}</label>
         {window.umDesktop.platform === "win32" && <StartMenuRow flash={flash} />}
+        {window.umDesktop.updates && <UpdatesRow s={s} set={set} />}
       </>}
       <h4>Chats</h4>
       <label className="toggle"><input type="checkbox" checked={s.separateNetworks !== false} onChange={(e) => set({ separateNetworks: e.target.checked })} /> Keep networks separate (the side bar switches between XMPP, WhatsApp and Texts, with no All list)</label>

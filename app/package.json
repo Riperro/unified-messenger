@@ -1,6 +1,6 @@
 {
   "name": "unified-messenger",
-  "version": "0.4.5",
+  "version": "0.5.0",
   "description": "One app for your chats: XMPP, WhatsApp and Google Messages, kept separate or all together.",
   "main": "electron/main.mjs",
   "scripts": {
@@ -16,6 +16,7 @@
   "license": "AGPL-3.0-or-later",
   "dependencies": {
     "@xmpp/client": "^0.14.0",
+    "electron-updater": "^6.8.11",
     "libomemo.js": "^3.0.0",
     "ws": "^8.23.4"
   },

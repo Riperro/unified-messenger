@@ -37,6 +37,7 @@ jobs:
           name: windows
           path: |
             app/release/*.exe
+            app/release/*.exe.blockmap
             app/release/latest.yml
           if-no-files-found: error
 

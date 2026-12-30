@@ -480,3 +480,7 @@ video.media-img { cursor: default; }
 .switch.on span { left: 18px; }
 .switch:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .switch span { transition: none; } }
+
+/* App update ready (desktop) */
+.update-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 12px 8px; padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, var(--accent) 14%, transparent); font-size: 13px; }
+.update-bar .btn { padding: 4px 10px; font-size: 12px; text-decoration: none; }

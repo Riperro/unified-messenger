@@ -40,7 +40,7 @@ export function contactFromText(text) {
   return { name: name || m[2], address: decodeURIComponent(m[2]), network: "xmpp" };
 }
 
-const DEFAULT_SETTINGS = { readReceipts: true, typingIndicators: true, notifications: true, notificationPreview: true, enterToSend: true, theme: "system", sounds: true, linkPreviews: false, runInBackground: true, startWithWindows: false, separateNetworks: true, emojiStyle: "noto", emoticons: true, emojiSuggest: true, quickReactions: ["👍", "❤️", "😂", "😮", "😢", "🙏"] };
+const DEFAULT_SETTINGS = { readReceipts: true, typingIndicators: true, notifications: true, notificationPreview: true, enterToSend: true, theme: "system", sounds: true, linkPreviews: false, runInBackground: true, startWithWindows: false, autoUpdate: true, separateNetworks: true, emojiStyle: "noto", emoticons: true, emojiSuggest: true, quickReactions: ["👍", "❤️", "😂", "😮", "😢", "🙏"] };
 
 export class Hub extends EventEmitter {
   constructor({ dataDir, secrets, log = console.log }) {

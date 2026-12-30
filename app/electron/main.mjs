@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { startServer } from "../core/server.js";
 import { logError, logInfo, logDir } from "../core/log.js";
 import "../core/guard.js";
+import { setupUpdates, checkForUpdates, installUpdate, updateState } from "./updater.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const uiDir = path.join(here, "..", "ui", "dist");
@@ -107,6 +108,12 @@ ipcMain.on("um:flash", (e) => { if (win && e.sender === win.webContents && !win.
 // messages.google.com, we take that session's Google cookies and the
 // page's anti-bot token, hand them to the helper, and wipe the session.
 let gSignIn = null;
+ipcMain.handle("um:updates", (e, what) => {
+  if (!win || e.sender !== win.webContents) return null;
+  if (what === "check") return checkForUpdates();
+  if (what === "install") return installUpdate();
+  return updateState();
+});
 ipcMain.handle("um:googleSignIn", async (e) => {
   if (!win || e.sender !== win.webContents) return { cancelled: true };
   // Automated UI tests only (no real Google sign-in there).
@@ -214,6 +221,7 @@ async function createWindow() {
   });
   setupTray();
   applyLoginItem();
+  setupUpdates({ enabled: () => settings().autoUpdate !== false, onChange: (st) => { if (win && !win.isDestroyed()) win.webContents.send("um:updateState", st); } });
   core.hub.on("push", (p) => { if (p.event === "settings") applyLoginItem(); });
   if (process.argv.includes("--hidden")) win.once("ready-to-show", () => win.hide());
   win.removeMenu();

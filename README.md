@@ -15,8 +15,10 @@ never counts, and everything before it in that chat counts as read.
 
 ## Run it on Windows
 
-**Easiest:** run `UnifiedMessenger-0.4.5-portable.exe`. Nothing to install.
-It isn't code-signed, so Windows SmartScreen may warn you the first time:
+**Best:** run `UnifiedMessenger-0.5.0-setup.exe` from the Releases page. It
+installs for you only (no admin needed), adds the app to the Start menu and
+updates itself. **Or** run `UnifiedMessenger-0.5.0-portable.exe`, which needs
+no install but doesn't update itself. Neither is code-signed, so Windows SmartScreen may warn you the first time:
 click **More info → Run anyway**.
 
 **From source** (needs [Node.js 22 or newer](https://nodejs.org)):
@@ -28,8 +30,8 @@ npm start
 ```
 
 `npm start` builds the window and opens the app. `npm run dist` builds the
-portable `.exe` and a `.zip` into `app\release\` (`npm run dist:linux` for the
-Linux AppImage).
+portable `.exe` into `app\release\` (`npm run dist:linux` for the Linux
+AppImage and `.deb`).
 
 You can also run the app's core alone and use it in a browser:
 `npm run core`, then open the address it prints.
@@ -51,11 +53,11 @@ unread messages (1, 2, 3… up to 99+). Right-click the tray icon and choose
 
 ## Run it on Linux
 
-Download `UnifiedMessenger-0.4.5-x86_64.AppImage`, make it runnable and open it:
+Download `UnifiedMessenger-0.5.0-x86_64.AppImage`, make it runnable and open it:
 
 ```sh
-chmod +x UnifiedMessenger-0.4.5-x86_64.AppImage
-./UnifiedMessenger-0.4.5-x86_64.AppImage
+chmod +x UnifiedMessenger-0.5.0-x86_64.AppImage
+./UnifiedMessenger-0.5.0-x86_64.AppImage
 ```
 
 If it complains about FUSE, install `libfuse2` (Ubuntu/Debian:
@@ -65,9 +67,18 @@ hide tray icons; if you close the window, open the app again to bring it
 back, or turn off "Keep running in the tray" in Settings.
 
 On Ubuntu or Debian you can install the `.deb` instead, which adds the app
-to your menu: `sudo apt install ./unified-messenger_0.4.5_amd64.deb`.
+to your menu: `sudo apt install ./unified-messenger_0.5.0_amd64.deb`.
 
 Build it yourself with `npm run dist:linux` in `app/`.
+
+## Updates
+
+Get new versions from the repository's Releases page on GitHub. The installed
+Windows app and the Linux AppImage check there every few hours, download a
+new version in the background and install it the next time the app starts
+(or press "Restart to update" in the side bar). The portable `.exe` and the
+`.deb` can't replace themselves, so they show that a new version is out and
+link its download page. Turn this off in Settings → Desktop.
 
 ## Run it on Android
 
