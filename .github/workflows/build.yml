@@ -91,12 +91,16 @@ jobs:
           (cd app && npm ci)
           bash scripts/prepare-android.sh
       - name: Signing key
+        shell: bash
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE }}
         run: |
           if [ -n "$KEYSTORE_B64" ]; then
             echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/um.jks"
             echo "UM_KEYSTORE=$RUNNER_TEMP/um.jks" >> "$GITHUB_ENV"
+          elif [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            echo "::error::Add the ANDROID_KEYSTORE secret before making a release, so phone updates install over the old version."
+            exit 1
           else
             echo "::warning::No ANDROID_KEYSTORE secret: this APK is signed with a throwaway key and won't install over an earlier one."
           fi
